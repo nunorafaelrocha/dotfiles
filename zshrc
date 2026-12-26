@@ -66,10 +66,11 @@ bindkey '^?' backward-delete-char
 # --- Prompt ---
 autoload -Uz vcs_info
 zstyle ':vcs_info:*' enable git
-zstyle ':vcs_info:git:*' check-for-changes true
-zstyle ':vcs_info:git:*' unstagedstr ' %F{yellow}✗%f'
-zstyle ':vcs_info:git:*' formats ' %F{blue}git:(%F{red}%b%F{blue})%f%u'
-zstyle ':vcs_info:git:*' actionformats ' %F{red}(%b|%a)%f%u'
+# Keep check-for-changes off: it runs `git diff` at every prompt, which lets an
+# untrusted repo's .git/config (core.fsmonitor) run code as soon as you cd into it.
+zstyle ':vcs_info:git:*' check-for-changes false
+zstyle ':vcs_info:git:*' formats ' %F{blue}git:(%F{red}%b%F{blue})%f'
+zstyle ':vcs_info:git:*' actionformats ' %F{red}(%b|%a)%f'
 precmd() { vcs_info }
 PROMPT='%(?:%F{green}➜:%F{red}➜)%f  %F{cyan}%B%c%b%f${vcs_info_msg_0_} '
 
