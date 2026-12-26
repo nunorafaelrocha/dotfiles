@@ -15,6 +15,10 @@ on:
   schedule:
     - cron: "0 0 * * *"
 
+# `make all` runs third-party installers, so keep the token read-only
+permissions:
+  contents: read
+
 jobs:
   test:
     name: macOS (${{ matrix.os }})
@@ -27,6 +31,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Install dotfiles
         run: make all
