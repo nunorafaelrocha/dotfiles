@@ -79,8 +79,14 @@ defaults write NSGlobalDomain AppleMetricUnits -bool true
 ###############################################################################
 
 # Require password immediately after sleep or screen saver begins
-defaults write com.apple.screensaver askForPassword -int 1
-defaults write com.apple.screensaver askForPasswordDelay -int 0
+# NOTE: modern macOS ignores the com.apple.screensaver askForPassword* defaults,
+# so this uses sysadminctl, which prompts for the login password.
+if [ "$CI" = "true" ]; then
+	echo "  [SKIP] Screen lock (CI environment)"
+elif ! sysadminctl -screenLock status 2>&1 | grep -q "immediate"; then
+	echo "  Setting screen lock to immediate (enter your login password)"
+	sysadminctl -screenLock immediate -password -
+fi
 
 # Save screenshots to the desktop
 mkdir -p "$HOME/Desktop/screenshots"

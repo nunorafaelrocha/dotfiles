@@ -97,8 +97,8 @@ check "Use metric units"                      NSGlobalDomain AppleMetricUnits tr
 
 # --- Screen ---
 section "Screen"
-check "Password after screensaver"            com.apple.screensaver askForPassword 1
-check "Password delay (seconds)"              com.apple.screensaver askForPasswordDelay 0
+# The com.apple.screensaver askForPassword* defaults are ignored by modern macOS
+check "Require password after sleep"          sysadminctl screenLock immediate "sysadminctl -screenLock status 2>&1 | sed -E -n 's/.*screenLock (delay )?is //p'"
 check "Screenshot location"                   com.apple.screencapture location "$HOME/Desktop/screenshots"
 
 # --- Finder ---
