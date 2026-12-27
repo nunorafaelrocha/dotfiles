@@ -1,3 +1,8 @@
 [user]
         name = AUTHORNAME
         email = AUTHOREMAIL
+
+# Use another identity for repos in a folder, e.g. personal repos on a work laptop.
+# Put name, email and signingkey for it in ~/.gitconfig.personal.
+# [includeIf "gitdir:~/workspace/personal/"]
+#         path = ~/.gitconfig.personal

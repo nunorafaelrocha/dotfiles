@@ -13,6 +13,7 @@ brew 'pipx'
 brew 'vim'
 brew 'zsh'
 
+cask '1password'
 cask 'codex'
 cask 'docker-desktop'
 cask 'postman'

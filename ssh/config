@@ -1,0 +1,7 @@
+# Private or machine-specific hosts, not in the repo.
+# First match wins, so these take priority over the defaults below.
+Include ~/.ssh/config.local
+
+# Keys live in 1Password (Settings > Developer > SSH Agent)
+Host *
+  IdentityAgent "~/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"

@@ -46,13 +46,14 @@ define BANNER
 	@echo ""
 endef
 
-.PHONY: all link brew native-installs node python vim macos hostname gitsetup clean help
+.PHONY: all link brew native-installs node python vim macos hostname gitsetup signing clean help
 
 all: ## Full install
 	@$(MAKE) --no-print-directory banner
 	@$(MAKE) --no-print-directory link
 	@$(MAKE) --no-print-directory brew
 	@$(MAKE) --no-print-directory gitsetup
+	@$(MAKE) --no-print-directory signing
 	@$(MAKE) --no-print-directory node
 	@$(MAKE) --no-print-directory python
 	@$(MAKE) --no-print-directory native-installs
@@ -79,11 +80,18 @@ link: ## Create symlinks and directories
 	$(call INFO,Creating directories...)
 	@mkdir -p $(HOME)/workspace
 	@mkdir -p $(HOME)/.local/bin
+	@mkdir -p -m 700 $(HOME)/.ssh
+	@if [ -e $(HOME)/.ssh/config ] && [ ! -L $(HOME)/.ssh/config ]; then \
+		backup="$(HOME)/.ssh/config.backup.$$(date +%Y%m%d%H%M%S)"; \
+		mv $(HOME)/.ssh/config "$$backup" && \
+		printf "  [ $(YELLOW)!!$(RESET) ] Existing SSH config moved to $$backup\n"; \
+	fi
 	$(call INFO,Creating symlinks...)
 	@ln -sf $(DOTFILES)/zshrc $(HOME)/.zshrc
 	@ln -sf $(DOTFILES)/git/gitconfig $(HOME)/.gitconfig
 	@ln -sf $(DOTFILES)/git/gitignore $(HOME)/.gitignore
 	@ln -sf $(DOTFILES)/git/gitmessage $(HOME)/.gitmessage
+	@ln -sf $(DOTFILES)/ssh/config $(HOME)/.ssh/config
 	@ln -sf $(DOTFILES)/vim/vimrc $(HOME)/.vimrc
 	@ln -sf $(DOTFILES)/vim/vimrc.bundles $(HOME)/.vimrc.bundles
 	@ln -sf $(DOTFILES)/macos/hushlogin $(HOME)/.hushlogin
@@ -155,9 +163,32 @@ else
 	@$(HOMEBREW_PREFIX)/bin/gh auth setup-git
 endif
 
+signing: ## Configure commit signing with 1Password
+ifeq ($(CI),true)
+	@printf "  [ $(YELLOW)SKIP$(RESET) ] signing (CI environment)\n"
+else
+	$(call INFO,Setting up commit signing...)
+	@config="$(HOME)/.gitconfig.local"; \
+		if git config -f "$$config" user.signingkey >/dev/null 2>&1; then \
+			printf "  [ $(GREEN)OK$(RESET) ] Signing key already configured. Skipping.\n"; exit 0; fi; \
+		email=$$(git config -f "$$config" user.email); \
+		if [ -z "$$email" ]; then printf "  [$(RED)FAIL$(RESET)] No git email found. Run make gitsetup first.\n"; exit 1; fi; \
+		echo "  Copy your SSH public key from 1Password, or leave empty to skip."; \
+		read -r -p "  SSH public key: " type key comment; \
+		if [ -z "$$type" ]; then printf "  [ $(YELLOW)SKIP$(RESET) ] Run make signing when your key is ready\n"; exit 0; fi; \
+		if ! echo "$$type $$key" | ssh-keygen -l -f - >/dev/null 2>&1; then printf "  [$(RED)FAIL$(RESET)] Not a valid SSH public key\n"; exit 1; fi; \
+		mkdir -p -m 700 $(HOME)/.ssh && \
+		echo "$$email $$type $$key" >> $(HOME)/.ssh/allowed_signers && \
+		git config -f "$$config" user.signingkey "$$type $$key" && \
+		git config -f "$$config" commit.gpgsign true && \
+		git config -f "$$config" tag.gpgsign true && \
+		printf "  [ $(GREEN)OK$(RESET) ] Commit signing configured. Add the key to GitHub as a signing key.\n"
+endif
+
 clean: ## Remove symlinks
 	$(call INFO,Removing symlinks...)
 	@rm -f $(HOME)/.zshrc $(HOME)/.gitconfig $(HOME)/.gitignore \
 		$(HOME)/.gitmessage $(HOME)/.vimrc $(HOME)/.vimrc.bundles \
 		$(HOME)/.hushlogin
+	@if [ -L $(HOME)/.ssh/config ]; then rm -f $(HOME)/.ssh/config; fi
 	$(call OK,Symlinks removed)

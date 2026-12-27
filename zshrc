@@ -82,7 +82,7 @@ autoload -Uz compinit && compinit -C
 # --- Aliases ---
 alias reload!='. ~/.zshrc'
 alias git="nocorrect noglob git"
-alias pubkey="cat ~/.ssh/id_ed25519.pub | pbcopy && echo '=> Public key copied to pasteboard.'"
+alias pubkey='_keys=$(SSH_AUTH_SOCK="$HOME/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock" ssh-add -L) && printf "%s\n" "$_keys" | pbcopy && echo "=> Public key(s) copied from 1Password to pasteboard."'
 alias afk="open -a ScreenSaverEngine"
 
 alias ll="ls -lAh"
